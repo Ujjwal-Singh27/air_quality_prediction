@@ -134,6 +134,9 @@ def prepare_input(data, feature_cols, scaler, model_type='rf'):
 
     X = df_model[feature_cols]
 
+    # Fill NaN values in features (from lag/rolling warmup or missing data)
+    X = X.fillna(0)
+
     # Scale if XGBoost
     if model_type == 'xgb':
         X = scaler.transform(X)
@@ -264,9 +267,15 @@ def main():
 
                         for i, (name, pred) in enumerate(predictions.items()):
                             with [col1, col2, col3][i]:
-                                rmse = np.sqrt(np.mean((actual - pred) ** 2))
-                                mae = np.mean(np.abs(actual - pred))
-                                r2 = 1 - np.sum((actual - pred) ** 2) / np.sum((actual - np.mean(actual)) ** 2)
+                                # Mask out NaN values for valid metric calculation
+                                valid_mask = ~(np.isnan(actual) | np.isnan(pred))
+                                if valid_mask.sum() == 0:
+                                    rmse, mae, r2 = np.nan, np.nan, np.nan
+                                else:
+                                    a, p = actual[valid_mask], pred[valid_mask]
+                                    rmse = np.sqrt(np.mean((a - p) ** 2))
+                                    mae = np.mean(np.abs(a - p))
+                                    r2 = 1 - np.sum((a - p) ** 2) / np.sum((a - np.mean(a)) ** 2)
 
                                 st.markdown(f"""
                                 <div class="metric-card">
