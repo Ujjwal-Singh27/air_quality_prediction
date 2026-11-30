@@ -193,24 +193,43 @@ def main():
     if input_method == "📁 Upload CSV":
         uploaded_file = st.file_uploader("Upload your Delhi air quality CSV", type=['csv'])
 
+        # Initialize session state for dataframe
+        if 'df' not in st.session_state:
+            st.session_state['df'] = None
+
+        df = None
+
         if uploaded_file:
             try:
                 df = pd.read_csv(uploaded_file, dayfirst=True)
-                st.success(f"Loaded {len(df)} rows, {len(df.columns)} columns")
+                st.session_state['df'] = df  # Save to session
+                st.success(f"✅ Loaded {len(df)} rows — saved for this session")
+            except Exception as e:
+                st.error(f"Error reading file: {e}")
 
-                # Show preview
-                with st.expander("📋 Data Preview", expanded=False):
-                    st.dataframe(df.head(10), use_container_width=True)
-                    st.write("**Columns:**", list(df.columns))
-                    st.write("**Date range:**", df['date'].min(), "to", df['date'].max() if 'date' in df.columns else "N/A")
+        elif st.session_state['df'] is not None:
+            df = st.session_state['df']
+            st.info("📋 Using data from current session (uploaded earlier)")
+            if st.button("🗑️ Clear & Upload New File"):
+                st.session_state['df'] = None
+                st.rerun()
 
-                # Check required columns
-                if 'date' not in df.columns or 'pm2_5' not in df.columns:
-                    st.error("CSV must contain 'date' and 'pm2_5' columns!")
-                    st.stop()
+        if df is not None:
+            st.success(f"✅ Ready: {len(df)} rows, {len(df.columns)} columns")
 
-                # Predict button
-                if st.button("🚀 Generate Predictions", type="primary"):
+            # Show preview
+            with st.expander("📋 Data Preview", expanded=False):
+                st.dataframe(df.head(10), use_container_width=True)
+                st.write("**Columns:**", list(df.columns))
+                st.write("**Date range:**", df['date'].min(), "to", df['date'].max() if 'date' in df.columns else "N/A")
+
+            # Check required columns
+            if 'date' not in df.columns or 'pm2_5' not in df.columns:
+                st.error("CSV must contain 'date' and 'pm2_5' columns!")
+                st.stop()
+
+            # Predict button
+            if st.button("🚀 Generate Predictions", type="primary"):
                     with st.spinner("Creating features and predicting..."):
                         X, df_model = prepare_input(df, feature_cols, scaler)
 
@@ -325,9 +344,6 @@ def main():
                         display_df = results_df.tail(10).copy()
                         display_df['date'] = display_df['date'].dt.strftime('%Y-%m-%d')
                         st.dataframe(display_df, use_container_width=True)
-
-            except Exception as e:
-                st.error(f"Error processing file: {e}")
 
     elif input_method == "📝 Manual Entry":
         st.subheader("Enter Recent Historical Data")
