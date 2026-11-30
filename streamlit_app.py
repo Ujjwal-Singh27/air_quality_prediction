@@ -196,7 +196,7 @@ def main():
         if uploaded_file:
             try:
                  df = pd.read_csv(uploaded_file, dayfirst=True)
-                st.success(f"Loaded {len(df)} rows, {len(df.columns)} columns")
+                 st.success(f"Loaded {len(df)} rows, {len(df.columns)} columns")
 
                 # Show preview
                 with st.expander("📋 Data Preview", expanded=False):
