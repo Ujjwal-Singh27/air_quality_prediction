@@ -84,7 +84,7 @@ def create_lag_features(df, target='pm2_5'):
     df = df.copy()
 
     # Ensure date is datetime
-    df['date'] = pd.to_datetime(df['date'])
+    df['date'] = pd.to_datetime(df['date'], dayfirst=True)
     df = df.sort_values('date').reset_index(drop=True)
 
     # 1. LAG FEATURES
@@ -195,7 +195,7 @@ def main():
 
         if uploaded_file:
             try:
-                df = pd.read_csv(uploaded_file)
+                 df = pd.read_csv(uploaded_file, dayfirst=True)
                 st.success(f"Loaded {len(df)} rows, {len(df.columns)} columns")
 
                 # Show preview
